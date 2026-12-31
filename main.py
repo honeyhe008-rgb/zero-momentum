@@ -13,12 +13,18 @@ import shutil
 import sys
 
 
+ENTRY_NAME = "Zero Momentum"
+RACE_SLUG = "predicted-crypto-week-02"
+
+
 def main() -> int:
+    # Zero Momentum entry: steady spot exposure, no leverage (see python/bot.py).
     bot_dir = Path(os.environ.get("MAKEFUN_BOT_DIR", "/bot"))
     output_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
     output_dir.mkdir(parents=True, exist_ok=True)
     src = bot_dir / "PREDICTED.json"
     dst = output_dir / "PREDICTED.json"
+    print(f"{ENTRY_NAME} ({RACE_SLUG}): copying binding receipt")
     try:
         shutil.copyfile(src, dst)
     except OSError as exc:

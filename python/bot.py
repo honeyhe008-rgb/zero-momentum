@@ -14,6 +14,8 @@ KEY = os.environ["CT_API_KEY"]
 COMMIT8 = os.environ.get("COMMIT8", "00000000")
 STATE = Path(__file__).with_name("state.json")
 SYMBOLS = {"BTC-USD": ("XXBTZUSD", 0.15), "ETH-USD": ("XETHZUSD", 0.10), "SOL-USD": ("SOLUSD", 0.05)}
+MAX_ORDER_FRACTION = 0.25  # race rule: single open/add <= 25% of equity
+MIN_TRADE_USD = 200.0      # ignore dust rebalances that only add variance/fees
 
 def req(method, path, payload=None, base=API, auth=True):
     r = urllib.request.Request(base + path, method=method,
@@ -48,8 +50,9 @@ def tick():
         state["ema"][sym] = ema
         target = equity * weight / px if px >= ema * 0.98 else 0.0
         held = pos.get(sym, 0.0); diff = target - held
-        if abs(diff) * px > max(200.0, equity * 0.01):  # only meaningful rebalances
-            order(state, sym, "buy" if diff > 0 else "sell", abs(diff))
+        if abs(diff) * px > max(MIN_TRADE_USD, equity * 0.01):  # only meaningful rebalances
+            capped = min(abs(diff), equity * MAX_ORDER_FRACTION / px)
+            order(state, sym, "buy" if diff > 0 else "sell", capped)
     STATE.write_text(json.dumps(state))
 
 if __name__ == "__main__":
